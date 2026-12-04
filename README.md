@@ -1,6 +1,6 @@
 # Anime Downloader (VoirAnime)
 
-A command-line tool to batch download anime episodes from **VoirAnime** via **Streamtape**.
+A command-line tool to batch download anime episodes from **VoirAnime** with multi-player support.
 
 ## Why This Project Exists
 
@@ -19,11 +19,14 @@ This project solves a **real personal problem**
 
 ## Features
 
+- **Multi-Player Support**: VOE (voe.sx), myTV (voembed.net), and Streamtape players.
+- **Quality Selection**: Choose between 720p, 1080p, or best available quality.
 - **Batch Downloading**: Download entire series or specific ranges of episodes.
 - **Concurrent Processing**: Supports downloading multiple episodes simultaneously (default: 3).
 - **Smart Resume**: Supports resuming interrupted downloads using `Range` headers.
 - **Modern UI**: Beautiful progress bars and status updates powered by `rich`.
-- **Direct Extraction**: Bypasses Streamtape obfuscation to get direct `.mp4` links.
+- **CDP Integration**: Uses Chrome DevTools Protocol for reliable video extraction (with HTTP fallback).
+- **Direct Extraction**: Bypasses player obfuscation to get direct `.mp4` links.
 
 ## Installation
 
@@ -67,33 +70,51 @@ vadl <URL>
 
 ### Examples
 
-**1. Download an entire series (or start from a specific episode):**
+**1. Download an entire series (default player: VOE, default quality: 720p):**
 
 ```bash
-vadl "https://voiranime.com/anime/one-piece/"
+vadl "https://voiranime.cx/anime/one-piece-vf/"
 ```
 
 - The script will detect all episodes.
 - It will ask you which episode to start from (default: first available).
 - It will use the anime title from the URL for the output directory.
 
-**2. Download with specific concurrency and player:**
+**2. Download with specific player and quality:**
 
 ```bash
-vadl "https://voiranime.com/anime/one-piece/" --process 5 --player streamtape
+vadl "https://voiranime.cx/anime/one-piece-vf/" --player mytv --quality 1080
 ```
 
-**3. Download a single episode:**
+**3. Download with specific concurrency:**
 
 ```bash
-vadl "https://v6.voiranime.com/anime/one-piece/one-piece-1000-vostfr/"
+vadl "https://voiranime.cx/anime/one-piece-vf/" --process 5 --player streamtape
 ```
 
-**4. Specify output directory and start episode via CLI:**
+**4. Download a single episode:**
 
 ```bash
-vadl "https://voiranime.com/anime/one-piece/" --output "D:\Anime\One Piece" --start 1000
+vadl "https://voiranime.cx/anime/one-piece-vf/one-piece-1000-vf/"
 ```
+
+**5. Specify output directory and start episode via CLI:**
+
+```bash
+vadl "https://voiranime.cx/anime/one-piece-vf/" --output "D:\Anime\One Piece" --start 1000
+```
+
+### Available Players
+
+- `voe` (default) - VOE player (voe.sx) - Best quality and reliability
+- `mytv` - myTV player (voembed.net) - Good alternative
+- `streamtape` - Streamtape player - Original player from upstream
+
+### Available Qualities
+
+- `720` (default) - 720p HD
+- `1080` - 1080p Full HD
+- `best` - Best available quality
 
 ### Troubleshooting: "Command not found"
 
@@ -121,7 +142,10 @@ Then run `source ~/.bashrc` (or `.zshrc`).
 - `src/core/`: Core logic including the orchestrator, downloader, and configuration.
 - `src/extractors/`:
   - `platforms/`: Site-specific logic (e.g., `voiranime.py`) to fetch episodes.
-  - `players/`: Video player logic (e.g., `streamtape.py`) to extract direct links.
+  - `players/`: Video player logic to extract direct links:
+    - `voe.py` - VOE player extractor (CDP + HTTP fallback)
+    - `mytv.py` - myTV player extractor (CDP + HTTP fallback)
+    - `streamtape.py` - Streamtape player extractor
 - `src/utils.py`: Utility functions for filename sanitization and more.
 - `doc.md`: Detailed technical documentation.
 
