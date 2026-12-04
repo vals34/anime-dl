@@ -16,7 +16,7 @@ from rich.progress import (
 
 from utils import sanitize_filename
 from core.orchestrator import Orchestrator
-from core.config import SupportedPlayers
+from core.config import SupportedPlayers, VideoQuality
 from extractors.platforms.voiranime import VoirAnimeEpisode
 
 
@@ -67,15 +67,15 @@ class AnimeDL:
         # Initialize Orchestrator with temporary output dir (will be updated)
         # We need to fetch episodes first to know the series name or just use URL
         orchestrator = Orchestrator(
-            output_dir=".", max_concurrent=args.process, player_code=args.player
+            output_dir=".", max_concurrent=args.process, player_code=args.player, quality=args.quality
         )
 
         fetch_status = self.console.status("[bold]Fetching episodes...[/]")
         fetch_status.start()
         episodes = await orchestrator.get_series_episodes(url)
         if not episodes:
-            self.console.print("[red]No episodes found.[/]")
-            return
+            fetch_status.stop()
+            raise Exception("No series episodes found")
 
         fetch_status.stop()
 
@@ -126,6 +126,10 @@ class AnimeDL:
         host_param = ""
         if args.player == SupportedPlayers.STREAMTAPE:
             host_param = "host=LECTEUR%20Stape"
+        elif args.player == SupportedPlayers.VOE:
+            host_param = "host=LECTEUR%20VOE"
+        elif args.player == SupportedPlayers.MYTV:
+            host_param = "host=LECTEUR%20myTV"
 
         if host_param:
             separator = "&" if "?" in url else "?"
@@ -139,7 +143,7 @@ class AnimeDL:
         )
 
         orchestrator = Orchestrator(
-            output_dir=args.output or ".", max_concurrent=1, player_code=args.player
+            output_dir=args.output or ".", max_concurrent=1, player_code=args.player, quality=args.quality
         )
 
         # We need a progress context even for single download to show bars
@@ -171,9 +175,16 @@ class AnimeDL:
         parser.add_argument(
             "--player",
             type=str,
-            default=SupportedPlayers.STREAMTAPE.value,
+            default=SupportedPlayers.VOE.value,
             choices=[p.value for p in SupportedPlayers],
-            help="Video player to use (default: streamtape)",
+            help="Video player to use (default: voe)",
+        )
+        parser.add_argument(
+            "--quality",
+            type=str,
+            default=VideoQuality.Q_720.value,
+            choices=[q.value for q in VideoQuality],
+            help="Video quality (default: 720)",
         )
         parser.add_argument(
             "--debug",

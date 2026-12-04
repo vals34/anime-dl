@@ -44,6 +44,14 @@ class VoirAnimeEpisode(BaseEpisode):
                 iframe = soup.select_one("iframe[src*='streamtape']")
                 if iframe:
                     return iframe["src"]
+            elif self.player_code == SupportedPlayers.VOE:
+                iframe = soup.select_one("iframe[src*='voe.sx']")
+                if iframe:
+                    return iframe["src"]
+            elif self.player_code == SupportedPlayers.MYTV:
+                iframe = soup.select_one("iframe[src*='voembed']")
+                if iframe:
+                    return iframe["src"]
 
             # Future players fallback
             # elif self.player_code == SupportedPlayers.VIDMOLY:
@@ -138,6 +146,10 @@ class VoirAnimePlatform(Platform):
         host_param = ""
         if self.preferred_player == SupportedPlayers.STREAMTAPE:
             host_param = "host=LECTEUR%20Stape"
+        elif self.preferred_player == SupportedPlayers.VOE:
+            host_param = "host=LECTEUR%20VOE"
+        elif self.preferred_player == SupportedPlayers.MYTV:
+            host_param = "host=LECTEUR%20myTV"
         # elif self.preferred_player == SupportedPlayers.VIDMOLY:
         #     host_param = "host=..."
 

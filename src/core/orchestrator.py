@@ -4,9 +4,11 @@ from typing import List, Optional
 
 from core.base import BaseEpisode, Platform, VideoPlayer
 from core.downloader import SmartDownloader
-from core.config import SupportedPlayers
+from core.config import SupportedPlayers, VideoQuality
 from extractors.platforms.voiranime import VoirAnimePlatform
 from extractors.players.streamtape import StreamtapePlayer
+from extractors.players.voe import VoePlayer
+from extractors.players.mytv import MyTVPlayer
 from rich.console import Console
 
 logger = logging.getLogger(__name__)
@@ -19,22 +21,26 @@ class Orchestrator:
         output_dir: str,
         max_concurrent: int = 3,
         player_code: str = SupportedPlayers.STREAMTAPE,
+        quality: str = VideoQuality.Q_720,
     ):
         self.output_dir = output_dir
         self.semaphore = asyncio.Semaphore(max_concurrent)
         self.player_code = player_code
+        self.quality = quality
 
         # Registry of available platforms and players
         self.platform: Platform = VoirAnimePlatform(preferred_player=player_code)
 
         # Load available players
-        # Ideally this should be dynamic, but for now we register manually
         self.players: List[VideoPlayer] = []
 
-        # Register Streamtape player
+        # Register players based on selection
         if player_code == SupportedPlayers.STREAMTAPE:
             self.players.append(StreamtapePlayer())
-        # Add other players here if selected
+        elif player_code == SupportedPlayers.VOE:
+            self.players.append(VoePlayer())
+        elif player_code == SupportedPlayers.MYTV:
+            self.players.append(MyTVPlayer())
 
         if not self.players:
             logger.warning(f"No player implementation found for code: {player_code}")
@@ -104,14 +110,16 @@ class Orchestrator:
         Iterates through registered players to find one that can handle the URL.
         """
         for player in self.players:
-            # We check if the player name matches the preference or if it can handle the URL
-            # For now, simple check based on URL content vs player type
+            # Check if the player can handle the URL
             if (
                 isinstance(player, StreamtapePlayer)
                 and "streamtape" in player_url.lower()
             ):
                 return await player.extract_direct_url(player_url)
-            # Future players logic
+            elif isinstance(player, VoePlayer) and "voe.sx" in player_url.lower():
+                return await player.extract_direct_url(player_url, self.quality)
+            elif isinstance(player, MyTVPlayer) and "voembed" in player_url.lower():
+                return await player.extract_direct_url(player_url, self.quality)
 
         logger.warning(
             f"No suitable player found for URL: {player_url} (Configured player: {self.player_code})"
